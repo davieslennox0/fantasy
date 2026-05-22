@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Cup Arena — Dynamic Player NFTs on X Layer</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0A0E1A;
+  --surface:#111827;
+  --surface2:#1F2937;
+  --border:#2D3748;
+  --text:#F9FAFB;
+  --muted:#9CA3AF;
+  --green:#10B981;
+  --green-light:rgba(16,185,129,0.1);
+  --gold:#F59E0B;
+  --gold-light:rgba(245,158,11,0.1);
+  --red:#EF4444;
+  --blue:#3B82F6;
+  --mono:'Roboto Mono',monospace;
+  --sans:'Roboto',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);overflow-x:hidden;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,14,26,0.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:60px;}
+.nav-logo{font-weight:900;font-size:1.1rem;color:var(--text);}
+.nav-logo span{color:var(--gold);}
+.nav-links{display:flex;gap:0.5rem;list-style:none;}
+.nav-links a{font-size:0.82rem;font-weight:500;color:var(--muted);text-decoration:none;padding:0.4rem 0.85rem;border-radius:6px;transition:all 0.15s;cursor:pointer;}
+.nav-links a:hover,.nav-links a.active{background:var(--surface2);color:var(--text);}
+.nav-badge{display:flex;align-items:center;gap:0.5rem;background:rgba(16,185,129,0.1);color:var(--green);padding:0.3rem 0.75rem;border-radius:20px;font-size:0.72rem;font-weight:600;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+/* PAGES */
+.page{display:none;padding-top:60px;}
+.page.active{display:block;}
+
+/* HERO */
+.hero{max-width:1280px;margin:0 auto;padding:5rem 2rem 4rem;text-align:center;}
+.hero-badge{display:inline-flex;align-items:center;gap:0.5rem;background:var(--gold-light);color:var(--gold);padding:0.4rem 1rem;border-radius:20px;font-size:0.75rem;font-weight:700;letter-spacing:0.06em;margin-bottom:2rem;}
+h1{font-size:clamp(2.5rem,6vw,4.5rem);font-weight:900;line-height:1.05;letter-spacing:-0.03em;margin-bottom:1.5rem;}
+h1 em{font-style:normal;color:var(--gold);}
+h1 span{color:var(--green);}
+.hero-sub{font-size:1.05rem;color:var(--muted);max-width:600px;margin:0 auto 3rem;line-height:1.75;}
+.cta-row{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-bottom:4rem;}
+.btn-gold{background:var(--gold);color:#000;font-weight:700;font-size:0.9rem;padding:0.85rem 2rem;border:none;border-radius:8px;cursor:pointer;text-decoration:none;transition:opacity 0.15s;}
+.btn-gold:hover{opacity:0.85;}
+.btn-outline{background:transparent;color:var(--text);font-weight:500;font-size:0.9rem;padding:0.85rem 2rem;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;text-decoration:none;transition:all 0.15s;}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold);}
+
+/* STATS STRIP */
+.stats-strip{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-bottom:5rem;}
+.stat-chip{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.25rem 2rem;text-align:center;}
+.stat-chip-val{font-family:var(--mono);font-size:1.8rem;font-weight:700;color:var(--gold);}
+.stat-chip-label{font-size:0.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-top:0.25rem;}
+
+/* SECTION */
+section{max-width:1280px;margin:0 auto;padding:4rem 2rem;}
+.sec-label{font-size:0.68rem;font-weight:700;color:var(--gold);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:0.75rem;}
+.sec-title{font-size:clamp(1.75rem,3vw,2.5rem);font-weight:900;letter-spacing:-0.02em;margin-bottom:0.75rem;}
+.sec-sub{color:var(--muted);max-width:540px;line-height:1.7;margin-bottom:2.5rem;}
+.divider{border:none;border-top:1px solid var(--border);}
+
+/* PLAYER CARDS GRID */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;}
+.player-card{background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:1.25rem;transition:all 0.2s;cursor:pointer;position:relative;overflow:hidden;}
+.player-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform 0.3s;}
+.player-card:hover{border-color:var(--gold);transform:translateY(-3px);}
+.player-card:hover::before{transform:scaleX(1);}
+.player-card-flag{font-size:1.5rem;margin-bottom:0.5rem;}
+.player-card-name{font-weight:700;font-size:0.95rem;margin-bottom:0.25rem;}
+.player-card-meta{font-size:0.75rem;color:var(--muted);margin-bottom:0.75rem;}
+.player-card-score{font-family:var(--mono);font-size:1.4rem;font-weight:700;color:var(--green);}
+.player-card-score-label{font-size:0.6rem;color:var(--muted);font-weight:600;letter-spacing:0.06em;}
+.player-card-status{position:absolute;top:0.75rem;right:0.75rem;font-size:0.6rem;font-weight:700;padding:0.2rem 0.5rem;border-radius:4px;}
+.status-active{background:var(--green-light);color:var(--green);}
+.status-eliminated{background:rgba(239,68,68,0.1);color:var(--red);}
+
+/* LEADERBOARD */
+.lb-table{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.lb-header{display:grid;grid-template-columns:3rem 1fr 5rem 5rem 5rem;gap:1rem;padding:0.875rem 1.25rem;background:var(--surface2);font-size:0.65rem;font-weight:700;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;}
+.lb-row{display:grid;grid-template-columns:3rem 1fr 5rem 5rem 5rem;gap:1rem;padding:0.875rem 1.25rem;border-top:1px solid var(--border);font-size:0.82rem;transition:background 0.1s;}
+.lb-row:hover{background:var(--surface2);}
+.lb-rank{font-family:var(--mono);font-weight:700;color:var(--muted);}
+.lb-rank.gold{color:#FFD700;}
+.lb-rank.silver{color:#C0C0C0;}
+.lb-rank.bronze{color:#CD7F32;}
+.lb-score{font-family:var(--mono);font-weight:700;color:var(--green);}
+.lb-alive{font-size:0.68rem;font-weight:700;padding:0.2rem 0.5rem;border-radius:4px;}
+
+/* MATCH FEED */
+.match-feed{display:grid;gap:0.75rem;}
+.match-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.25rem;display:grid;grid-template-columns:1fr auto 1fr;gap:1rem;align-items:center;}
+.match-team{text-align:center;}
+.match-team-name{font-weight:700;font-size:0.9rem;margin-bottom:0.25rem;}
+.match-team-flag{font-size:1.25rem;}
+.match-score{text-align:center;font-family:var(--mono);font-size:1.75rem;font-weight:900;color:var(--gold);}
+.match-day{font-size:0.65rem;color:var(--muted);font-weight:600;letter-spacing:0.06em;}
+.match-summary{font-size:0.78rem;color:var(--muted);margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border);grid-column:1/-1;}
+
+/* MINT SECTION */
+.mint-grid{display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start;}
+.mint-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:2rem;}
+.mint-price{font-family:var(--mono);font-size:2rem;font-weight:700;color:var(--gold);margin-bottom:0.5rem;}
+.mint-features{list-style:none;margin:1.5rem 0;}
+.mint-features li{display:flex;align-items:center;gap:0.5rem;font-size:0.85rem;color:var(--muted);margin-bottom:0.5rem;}
+.mint-features li::before{content:"✓";color:var(--green);font-weight:700;}
+.select-player{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.75rem;color:var(--text);font-family:var(--sans);font-size:0.85rem;margin-bottom:1rem;}
+.mint-btn{width:100%;background:var(--gold);color:#000;font-weight:700;font-size:0.9rem;padding:1rem;border:none;border-radius:8px;cursor:pointer;transition:opacity 0.15s;}
+.mint-btn:hover{opacity:0.85;}
+.notice{background:var(--gold-light);border:1px solid rgba(245,158,11,0.3);border-radius:8px;padding:0.875rem 1.25rem;font-size:0.8rem;color:var(--gold);margin-bottom:1.5rem;word-break:break-all;}
+
+/* HOW IT WORKS */
+.how-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.how-step{background:var(--bg);padding:1.75rem;}
+.how-num{font-family:var(--mono);font-size:0.68rem;font-weight:700;color:var(--gold);margin-bottom:0.75rem;}
+.how-step h3{font-size:0.92rem;font-weight:700;margin-bottom:0.4rem;}
+.how-step p{font-size:0.78rem;color:var(--muted);line-height:1.6;}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:1.75rem 2rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;max-width:1280px;margin:0 auto;}
+.footer-logo{font-weight:900;font-size:0.95rem;}
+.footer-logo span{color:var(--gold);}
+.footer-links{display:flex;gap:1.5rem;list-style:none;}
+.footer-links a{font-size:0.75rem;color:var(--muted);text-decoration:none;cursor:pointer;transition:color 0.15s;}
+.footer-links a:hover{color:var(--text);}
+.footer-meta{font-size:0.7rem;color:var(--muted);}
+
+/* TEAM FLAGS */
+.flag-Brazil::before{content:"🇧🇷";}
+.flag-France::before{content:"🇫🇷";}
+.flag-Argentina::before{content:"🇦🇷";}
+.flag-England::before{content:"🏴󠁧󠁢󠁥󠁮󠁧󠁿";}
+.flag-Germany::before{content:"🇩🇪";}
+.flag-Spain::before{content:"🇪🇸";}
+.flag-Portugal::before{content:"🇵🇹";}
+.flag-Netherlands::before{content:"🇳🇱";}
+
+.empty{padding:3rem;text-align:center;color:var(--muted);font-size:0.85rem;}
+
+@media(max-width:768px){
+  .nav-links{display:none;}
+  .mint-grid{grid-template-columns:1fr;}
+  .lb-header,.lb-row{grid-template-columns:2.5rem 1fr 4rem 4rem;}
+  .lb-header>*:nth-child(4),.lb-row>*:nth-child(4){display:none;}
+  footer{flex-direction:column;text-align:center;}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">World Cup <span>Arena</span></div>
+  <ul class="nav-links">
+    <li><a onclick="showPage('home')" id="nav-home" class="active">Home</a></li>
+    <li><a onclick="showPage('players')" id="nav-players">Players</a></li>
+    <li><a onclick="showPage('matches')" id="nav-matches">Matches</a></li>
+    <li><a onclick="showPage('leaderboard')" id="nav-leaderboard">Leaderboard</a></li>
+    <li><a onclick="showPage('mint')" id="nav-mint">Mint</a></li>
+  </ul>
+  <div class="nav-badge"><div class="live-dot"></div>X Layer Mainnet</div>
+</nav>
+
+<!-- ═══ HOME ═══ -->
+<div id="page-home" class="page active">
+<div class="hero">
+  <div class="hero-badge">⚽ World Cup 2026 · X Layer · Dynamic NFTs</div>
+  <h1>The <em>AI football universe</em><br>before the <span>World Cup</span> starts.</h1>
+  <p class="hero-sub">Mint dynamic player NFT cards. Watch them evolve with every simulated match. Cards update onchain — goals, assists, flops, ratings. Survive the tournament or get eliminated.</p>
+  <div class="cta-row">
+    <a onclick="showPage('mint')" class="btn-gold">⚽ Mint Your Card</a>
+    <a onclick="showPage('leaderboard')" class="btn-outline">View Leaderboard</a>
+  </div>
+  <div class="stats-strip">
+    <div class="stat-chip"><div class="stat-chip-val" id="stat-players">25</div><div class="stat-chip-label">Players</div></div>
+    <div class="stat-chip"><div class="stat-chip-val" id="stat-matches">0</div><div class="stat-chip-label">Matches Simulated</div></div>
+    <div class="stat-chip"><div class="stat-chip-val" id="stat-minted">0</div><div class="stat-chip-label">Cards Minted</div></div>
+    <div class="stat-chip"><div class="stat-chip-val" id="stat-prize">$0</div><div class="stat-chip-label">Prize Pool</div></div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<section>
+  <div class="sec-label">How It Works</div>
+  <h2 class="sec-title">Cards that evolve.<br>Scores that matter.</h2>
+  <div class="how-grid">
+    <div class="how-step"><div class="how-num">01</div><h3>Mint a Player Card</h3><p>Choose your favourite World Cup player. Each card is an ERC-721 NFT on X Layer with dynamic onchain SVG metadata.</p></div>
+    <div class="how-step"><div class="how-num">02</div><h3>AI Simulates Matches</h3><p>Our SimulatorAgent runs daily match simulations using real player stats and probabilistic models. Results go onchain.</p></div>
+    <div class="how-step"><div class="how-num">03</div><h3>Cards Update Live</h3><p>Goals, assists, flops, clean sheets — every stat delta is written to your NFT contract. Your card's image changes automatically.</p></div>
+    <div class="how-step"><div class="how-num">04</div><h3>Survive or Get Eliminated</h3><p>When a team is knocked out, those cards are frozen with their final rank — tradeable as tournament memorabilia.</p></div>
+    <div class="how-step"><div class="how-num">05</div><h3>Win Prize Pool</h3><p>Top ranked cards at tournament end share the prize pool funded by mint fees and trading royalties.</p></div>
+    <div class="how-step"><div class="how-num">06</div><h3>World Cup Goes Live</h3><p>Same cards, same leaderboard — when the real World Cup starts, oracle-fed real data replaces simulation.</p></div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<section>
+  <div class="sec-label">Latest Match</div>
+  <h2 class="sec-title">Live from the Arena.</h2>
+  <div id="latest-match"><div class="empty">No matches simulated yet. SimulatorAgent starts tomorrow.</div></div>
+</section>
+
+<hr class="divider">
+<footer>
+  <div class="footer-logo">World Cup <span>Arena</span></div>
+  <ul class="footer-links">
+    <li><a onclick="showPage('players')">Players</a></li>
+    <li><a onclick="showPage('leaderboard')">Leaderboard</a></li>
+    <li><a onclick="showPage('mint')">Mint</a></li>
+    <li><a href="https://github.com/davieslennox0/fantasy" target="_blank">GitHub</a></li>
+  </ul>
+  <div class="footer-meta">Built on X Layer · OKX Build X Hackathon X Cup Edition</div>
+</footer>
+</div>
+
+<!-- ═══ PLAYERS ═══ -->
+<div id="page-players" class="page">
+<section style="padding-top:2rem">
+  <div class="sec-label">Player Cards</div>
+  <h2 class="sec-title">25 World Cup Stars.</h2>
+  <p class="sec-sub">Every card updates onchain after each simulated match. Mint before scores diverge.</p>
+  <div class="cards-grid" id="players-grid">
+    <div class="empty">Loading players...</div>
+  </div>
+</section>
+<hr class="divider">
+<footer>
+  <div class="footer-logo">World Cup <span>Arena</span></div>
+  <ul class="footer-links"><li><a onclick="showPage('home')">Home</a></li><li><a onclick="showPage('mint')">Mint</a></li></ul>
+  <div class="footer-meta">Built on X Layer · OKX Build X X Cup Edition</div>
+</footer>
+</div>
+
+<!-- ═══ MATCHES ═══ -->
+<div id="page-matches" class="page">
+<section style="padding-top:2rem">
+  <div class="sec-label">Match History</div>
+  <h2 class="sec-title">Every match onchain.</h2>
+  <p class="sec-sub">SimulatorAgent runs one match per day. Results and stat deltas are written to X Layer mainnet.</p>
+  <div class="match-feed" id="match-feed">
+    <div class="empty">No matches yet. First simulation runs tomorrow.</div>
+  </div>
+</section>
+<hr class="divider">
+<footer>
+  <div class="footer-logo">World Cup <span>Arena</span></div>
+  <ul class="footer-links"><li><a onclick="showPage('home')">Home</a></li></ul>
+  <div class="footer-meta">Built on X Layer · OKX Build X X Cup Edition</div>
+</footer>
+</div>
+
+<!-- ═══ LEADERBOARD ═══ -->
+<div id="page-leaderboard" class="page">
+<section style="padding-top:2rem">
+  <div class="sec-label">Global Leaderboard</div>
+  <h2 class="sec-title">Top performing cards.</h2>
+  <p class="sec-sub">Ranked by performance score. Score = Goals×100 + Assists×60 + CleanSheets×50 - Flops×30 - Reds×80.</p>
+  <div class="lb-table">
+    <div class="lb-header"><div>#</div><div>Player</div><div>Score</div><div>Status</div><div>Goals</div></div>
+    <div id="lb-rows"><div class="empty">Leaderboard populates after first match simulation.</div></div>
+  </div>
+</section>
+<hr class="divider">
+<footer>
+  <div class="footer-logo">World Cup <span>Arena</span></div>
+  <ul class="footer-links"><li><a onclick="showPage('home')">Home</a></li><li><a onclick="showPage('mint')">Mint</a></li></ul>
+  <div class="footer-meta">Built on X Layer · OKX Build X X Cup Edition</div>
+</footer>
+</div>
+
+<!-- ═══ MINT ═══ -->
+<div id="page-mint" class="page">
+<section style="padding-top:2rem">
+  <div class="sec-label">Mint</div>
+  <h2 class="sec-title">Claim your player.</h2>
+  <p class="sec-sub">Mint a dynamic NFT player card for 2 USDT0 on X Layer. Max 5 per wallet. Cards start simulating immediately.</p>
+
+  <div class="mint-grid">
+    <div class="mint-card">
+      <div class="mint-price">2 USDT0</div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-bottom:1.5rem">Per player card · X Layer Mainnet</div>
+      <ul class="mint-features">
+        <li>Dynamic onchain SVG — updates after every match</li>
+        <li>Live score tracking on the leaderboard</li>
+        <li>Prize pool share for top ranked cards</li>
+        <li>Eliminated cards become collectible memorabilia</li>
+        <li>Max 5 cards per wallet</li>
+      </ul>
+      <select class="select-player" id="player-select">
+        <option value="">Select a player...</option>
+      </select>
+      <div class="notice" id="mint-notice">Connect wallet to mint · X Layer Chain ID 196 · USDT0 required</div>
+      <button class="mint-btn" onclick="handleMint()">⚽ Mint Player Card</button>
+    </div>
+
+    <div>
+      <div class="sec-label" style="margin-bottom:1rem">Contract Info</div>
+      <div class="notice">
+        MintPass: <span id="mint-address">Deploying...</span><br><br>
+        USDT0: 0x779Ded0c9e1022225f8E0630b35a9b54bE713736<br><br>
+        Chain: X Layer Mainnet (196)<br><br>
+        Price: 2 USDT0 · Max: 5 per wallet
+      </div>
+      <div style="margin-top:1.5rem">
+        <div class="sec-label" style="margin-bottom:0.75rem">Prize Distribution</div>
+        <div style="font-size:0.82rem;color:var(--muted);line-height:1.8">
+          60% of mint fees → Prize Pool<br>
+          30% of mint fees → Treasury<br>
+          2.5% trading royalty → Prize Pool + Minter<br>
+          Top ranked cards at tournament end share prizes
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="divider">
+<footer>
+  <div class="footer-logo">World Cup <span>Arena</span></div>
+  <ul class="footer-links"><li><a onclick="showPage('home')">Home</a></li><li><a onclick="showPage('players')">Players</a></li></ul>
+  <div class="footer-meta">Built on X Layer · OKX Build X X Cup Edition</div>
+</footer>
+</div>
+
+<script>
+const API = "https://futbolf.duckdns.org/api";
+
+const PLAYERS = {
+  1:{name:"Vinicius Jr",team:"Brazil",position:"Forward",flag:"🇧🇷"},
+  2:{name:"Rodrygo",team:"Brazil",position:"Forward",flag:"🇧🇷"},
+  3:{name:"Alisson",team:"Brazil",position:"Goalkeeper",flag:"🇧🇷"},
+  4:{name:"Marquinhos",team:"Brazil",position:"Defender",flag:"🇧🇷"},
+  5:{name:"Florian Wirtz",team:"Germany",position:"Midfielder",flag:"🇩🇪"},
+  6:{name:"Kai Havertz",team:"Germany",position:"Forward",flag:"🇩🇪"},
+  7:{name:"Manuel Neuer",team:"Germany",position:"Goalkeeper",flag:"🇩🇪"},
+  8:{name:"Kylian Mbappe",team:"France",position:"Forward",flag:"🇫🇷"},
+  9:{name:"Antoine Griezmann",team:"France",position:"Forward",flag:"🇫🇷"},
+  10:{name:"Mike Maignan",team:"France",position:"Goalkeeper",flag:"🇫🇷"},
+  11:{name:"Lionel Messi",team:"Argentina",position:"Forward",flag:"🇦🇷"},
+  12:{name:"Julian Alvarez",team:"Argentina",position:"Forward",flag:"🇦🇷"},
+  13:{name:"Enzo Fernandez",team:"Argentina",position:"Midfielder",flag:"🇦🇷"},
+  14:{name:"Jude Bellingham",team:"England",position:"Midfielder",flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿"},
+  15:{name:"Harry Kane",team:"England",position:"Forward",flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿"},
+  16:{name:"Phil Foden",team:"England",position:"Midfielder",flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿"},
+  17:{name:"Pedri",team:"Spain",position:"Midfielder",flag:"🇪🇸"},
+  18:{name:"Lamine Yamal",team:"Spain",position:"Forward",flag:"🇪🇸"},
+  19:{name:"Alvaro Morata",team:"Spain",position:"Forward",flag:"🇪🇸"},
+  20:{name:"Cristiano Ronaldo",team:"Portugal",position:"Forward",flag:"🇵🇹"},
+  21:{name:"Bruno Fernandes",team:"Portugal",position:"Midfielder",flag:"🇵🇹"},
+  22:{name:"Rafael Leao",team:"Portugal",position:"Forward",flag:"🇵🇹"},
+  23:{name:"Virgil van Dijk",team:"Netherlands",position:"Defender",flag:"🇳🇱"},
+  24:{name:"Xavi Simons",team:"Netherlands",position:"Midfielder",flag:"🇳🇱"},
+  25:{name:"Cody Gakpo",team:"Netherlands",position:"Forward",flag:"🇳🇱"},
+};
+
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-links a').forEach(a=>a.classList.remove('active'));
+  const el=document.getElementById('nav-'+name);
+  if(el)el.classList.add('active');
+  window.scrollTo(0,0);
+  if(name==='players') renderPlayers();
+  if(name==='leaderboard') fetchLeaderboard();
+  if(name==='matches') fetchMatches();
+}
+
+function renderPlayers(){
+  const grid = document.getElementById('players-grid');
+  grid.innerHTML = Object.entries(PLAYERS).map(([id, p]) => `
+    <div class="player-card" onclick="showPage('mint')">
+      <div class="player-card-flag">${p.flag}</div>
+      <div class="player-card-status status-active">ACTIVE</div>
+      <div class="player-card-name">${p.name}</div>
+      <div class="player-card-meta">${p.position} · ${p.team}</div>
+      <div class="player-card-score">1000</div>
+      <div class="player-card-score-label">STARTING SCORE</div>
+    </div>
+  `).join('');
+}
+
+function populatePlayerSelect(){
+  const sel = document.getElementById('player-select');
+  Object.entries(PLAYERS).forEach(([id, p]) => {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = `${p.flag} ${p.name} — ${p.team}`;
+    sel.appendChild(opt);
+  });
+}
+
+async function fetchLeaderboard(){
+  try {
+    const r = await fetch(`${API}/leaderboard`);
+    const d = await r.json();
+    const rows = d.leaderboard || [];
+    if(!rows.length){
+      document.getElementById('lb-rows').innerHTML = '<div class="empty">Leaderboard populates after first match simulation.</div>';
+      return;
+    }
+    document.getElementById('lb-rows').innerHTML = rows.map((e,i) => {
+      const rankClass = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+      const alive = e.isAlive ? '<span class="lb-alive status-active">ACTIVE</span>' : '<span class="lb-alive status-eliminated">OUT</span>';
+      return `<div class="lb-row">
+        <div class="lb-rank ${rankClass}">${i+1}</div>
+        <div>Token #${e.tokenId}</div>
+        <div class="lb-score">${e.score}</div>
+        <div>${alive}</div>
+        <div>—</div>
+      </div>`;
+    }).join('');
+  } catch(e){ }
+}
+
+async function fetchMatches(){
+  try {
+    const r = await fetch(`${API}/matches`);
+    const d = await r.json();
+    const matches = d.matches || [];
+    if(!matches.length){
+      document.getElementById('match-feed').innerHTML = '<div class="empty">No matches yet. SimulatorAgent runs daily.</div>';
+      return;
+    }
+    document.getElementById('match-feed').innerHTML = matches.slice().reverse().map(m => `
+      <div class="match-card">
+        <div class="match-team">
+          <div class="match-team-flag">${getFlag(m.homeTeam)}</div>
+          <div class="match-team-name">${m.homeTeam}</div>
+        </div>
+        <div>
+          <div class="match-day">MATCH DAY ${m.matchDay}</div>
+          <div class="match-score">${m.homeGoals} - ${m.awayGoals}</div>
+        </div>
+        <div class="match-team">
+          <div class="match-team-flag">${getFlag(m.awayTeam)}</div>
+          <div class="match-team-name">${m.awayTeam}</div>
+        </div>
+        <div class="match-summary">${m.summary}</div>
+      </div>
+    `).join('');
+  } catch(e){}
+}
+
+async function fetchHomeData(){
+  try {
+    const r = await fetch(`${API}/matches`);
+    const d = await r.json();
+    const matches = d.matches || [];
+    document.getElementById('stat-matches').textContent = matches.length;
+    if(matches.length){
+      const latest = matches[matches.length-1];
+      document.getElementById('latest-match').innerHTML = `
+        <div class="match-card">
+          <div class="match-team">
+            <div class="match-team-flag">${getFlag(latest.homeTeam)}</div>
+            <div class="match-team-name">${latest.homeTeam}</div>
+          </div>
+          <div>
+            <div class="match-day">MATCH DAY ${latest.matchDay}</div>
+            <div class="match-score">${latest.homeGoals} - ${latest.awayGoals}</div>
+          </div>
+          <div class="match-team">
+            <div class="match-team-flag">${getFlag(latest.awayTeam)}</div>
+            <div class="match-team-name">${latest.awayTeam}</div>
+          </div>
+          <div class="match-summary">${latest.summary}</div>
+        </div>`;
+    }
+  } catch(e){}
+
+  try {
+    const r = await fetch(`${API}/mint/info`);
+    const d = await r.json();
+    if(d.mintAddress) document.getElementById('mint-address').textContent = d.mintAddress;
+  } catch(e){}
+}
+
+function getFlag(team){
+  const flags = {
+    "Brazil":"🇧🇷","France":"🇫🇷","Argentina":"🇦🇷",
+    "England":"🏴󠁧󠁢󠁥󠁮󠁧󠁿","Germany":"🇩🇪","Spain":"🇪🇸",
+    "Portugal":"🇵🇹","Netherlands":"🇳🇱"
+  };
+  return flags[team] || "🏳️";
+}
+
+async function handleMint(){
+  const playerId = document.getElementById('player-select').value;
+  if(!playerId){
+    alert("Please select a player first");
+    return;
+  }
+  // Check for Web3 wallet
+  if(typeof window.ethereum === 'undefined'){
+    alert("Please install MetaMask or OKX Wallet to mint on X Layer");
+    return;
+  }
+  try {
+    await window.ethereum.request({method:'eth_requestAccounts'});
+    const chainId = await window.ethereum.request({method:'eth_chainId'});
+    if(parseInt(chainId,16) !== 196){
+      try {
+        await window.ethereum.request({
+          method:'wallet_switchEthereumChain',
+          params:[{chainId:'0xC4'}]
+        });
+      } catch(e){
+        await window.ethereum.request({
+          method:'wallet_addEthereumChain',
+          params:[{
+            chainId:'0xC4',
+            chainName:'X Layer Mainnet',
+            rpcUrls:['https://rpc.xlayer.tech'],
+            nativeCurrency:{name:'OKB',symbol:'OKB',decimals:18},
+            blockExplorerUrls:['https://www.oklink.com/xlayer']
+          }]
+        });
+      }
+    }
+    document.getElementById('mint-notice').textContent = 'Approve USDT0 spending, then confirm mint...';
+    alert(`Minting ${PLAYERS[playerId].name} card!\nApprove 2 USDT0 in your wallet then confirm the mint transaction.`);
+  } catch(e){
+    document.getElementById('mint-notice').textContent = `Error: ${e.message}`;
+  }
+}
+
+// Init
+populatePlayerSelect();
+fetchHomeData();
+setInterval(fetchHomeData, 60000);
+</script>
+</body>
+</html>

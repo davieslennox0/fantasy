@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+*.log
+contracts/out/
+contracts/cache/
+contracts/lib/
+backend/abis/
+node_modules/
+*.zip
